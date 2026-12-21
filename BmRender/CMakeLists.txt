@@ -44,6 +44,7 @@ target_link_libraries(BmRender PUBLIC
 
 target_link_libraries(${TARGET_NAME} PRIVATE
 	SharedLib
+	Forge
 )
 
 target_compile_definitions(${TARGET_NAME} PUBLIC

@@ -22,6 +22,7 @@ target_link_libraries(${TARGET_NAME} PRIVATE
 	SharedLib
 	BMEngine_Include
 	BmRender
+	Forge
 )
 
 target_compile_options(${TARGET_NAME} PRIVATE /MP)

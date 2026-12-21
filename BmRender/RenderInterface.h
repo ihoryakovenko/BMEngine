@@ -1,6 +1,6 @@
 #pragma once
 
-#include <ShortTypes.h>
+#include <SharedLib.h>
 
 #if defined (BM_RENDER_VULKAN_BACKEND)
 #include "VulkanBackend/VulkanRender.h"

@@ -51,6 +51,7 @@ if(MSVC)
 endif()
 
 add_subdirectory(${CMAKE_SOURCE_DIR}/SharedLib)
+add_subdirectory(${CMAKE_SOURCE_DIR}/Forge)
 add_subdirectory(${CMAKE_SOURCE_DIR}/BmRender)
 add_subdirectory(${CMAKE_SOURCE_DIR}/BmEngine/Tools/CompileShaders)
 add_subdirectory(${CMAKE_SOURCE_DIR}/BmEngine/Tools/Converter)
@@ -78,6 +79,7 @@ find_package(slang CONFIG REQUIRED)
 target_link_libraries(${TARGET_NAME} PRIVATE
 	slang::slang
 	SharedLib
+	Forge
 	BmRender
 	glfw
 )
