@@ -1,12 +1,275 @@
 #include <ShortTypes.h>
 
-//struct Math_Vec3
-//{
-//	union { T x, r, s; };
-//	union { T y, g, t; };
-//	union { T z, b, p; };
-//};
+// #define SHARED_MATH_IMPLEMENTATION
+// #define MATH_ENABLE_ERROR_CHECK
 
-#ifdef SHARED_LIB_IMPLEMENTATION
+#ifdef MATH_ENABLE_ERROR_CHECK
+#define MATH_CHECK_ERRORS 1
+#else
+#define MATH_CHECK_ERRORS 0
+#endif
 
-#endif SHARED_LIB_IMPLEMENTATION
+static const f32 Math_Pi = 3.1415927410125732;
+static const f32 Math_HalfPi = 1.5707963267948966f;
+static const f32 Math_Eps = 1e-4f;
+
+struct Math_Vec3
+{
+	f32 x;
+	f32 y;
+	f32 z;
+};
+
+struct Math_Mat4
+{
+	f32 m[4][4];
+};
+
+bool Math_FloatEqual(f32 a, f32 b);
+f32 Math_Radians(f32 Deg);
+
+/* MAT FUNCTIONS */
+Math_Vec3 operator/(Math_Vec3 v, f32 Scalar);
+Math_Vec3 operator-(Math_Vec3 a, Math_Vec3 b);
+Math_Vec3 operator-(Math_Vec3 a);
+bool operator==(Math_Vec3 a, Math_Vec3 b);
+bool operator!=(Math_Vec3 a, Math_Vec3 b);
+
+f32 Math_VecDot(Math_Vec3 a, Math_Vec3 b);
+Math_Vec3 Math_VecCross(Math_Vec3 a, Math_Vec3 b);
+bool Math_IsVecParallel(Math_Vec3 A, Math_Vec3 B);
+f32 Math_VecLength(Math_Vec3 v);
+bool Math_VecIsNormalized(Math_Vec3 v);
+Math_Vec3 Math_VecNormalize(Math_Vec3 v);
+Math_Vec3 Math_Vec3Right(Math_Vec3 Front, Math_Vec3 Up);
+
+/* MAT FUNCTIONS */
+Math_Mat4 Math_MatIdentity(void);
+Math_Mat4 Math_MatRotate(Math_Mat4* Matrix, f32 Radians, Math_Vec3 Axis);
+Math_Mat4 Math_MatFromEulerZYX(f32 RollX, f32 PitchY, f32 YawZ);
+Math_Mat4 Math_MatLookTo(Math_Vec3 Position, Math_Vec3 Forward, Math_Vec3 Up, Math_Vec3 Right);
+
+#ifdef SHARED_MATH_IMPLEMENTATION
+
+bool Math_FloatEqual(f32 a, f32 b)
+{
+	return fabs(a - b) < Math_Eps;
+}
+
+f32 Math_Radians(f32 Deg)
+{
+	return Deg * (Math_Pi / 180.0f);
+}
+
+/* MAT FUNCTIONS */
+Math_Vec3 operator/(Math_Vec3 v, f32 Scalar)
+{
+	return Math_Vec3{ v.x / Scalar, v.y / Scalar, v.z / Scalar };
+}
+
+Math_Vec3 operator-(Math_Vec3 a, Math_Vec3 b)
+{
+	return Math_Vec3{ a.x - b.x, a.y - b.y, a.z - b.z };
+}
+
+Math_Vec3 operator-(Math_Vec3 a)
+{
+	return Math_Vec3{ -a.x, -a.y, -a.z };
+}
+
+bool operator==(Math_Vec3 a, Math_Vec3 b)
+{
+	return Math_FloatEqual(a.x, b.x) && Math_FloatEqual(a.y, b.y) && Math_FloatEqual(a.z, b.z);
+}
+
+bool operator!=(Math_Vec3 a, Math_Vec3 b)
+{
+	return !(a == b);
+}
+
+f32 Math_VecDot(Math_Vec3 a, Math_Vec3 b)
+{
+	return a.x * b.x + a.y * b.y + a.z * b.z;
+}
+
+Math_Vec3 Math_VecCross(Math_Vec3 a, Math_Vec3 b)
+{
+	return { a.y * b.z - a.z * b.y,
+			 a.z * b.x - a.x * b.z,
+			 a.x * b.y - a.y * b.x };
+}
+
+bool Math_IsVecParallel(Math_Vec3 A, Math_Vec3 B)
+{
+	return fabsf(Math_VecDot(A, B)) >= 1.0f - Math_Eps;
+}
+
+f32 Math_VecLength(Math_Vec3 v)
+{
+	f32 Dot = Math_VecDot(v, v);
+	return sqrtf(Dot);
+}
+
+bool Math_VecIsNormalized(Math_Vec3 v)
+{
+	f32 Dot = Math_VecDot(v, v);
+
+	if (MATH_CHECK_ERRORS && isfinite(Dot))
+	{
+		assert(false || "Dot is infinite");
+		return false;
+	}
+
+	return fabs(Dot - 1.0f) <= Math_Eps;
+}
+
+Math_Vec3 Math_VecNormalize(Math_Vec3 v)
+{
+	f32 Length = Math_VecLength(v);
+	return v / Length;
+}
+
+Math_Vec3 Math_Vec3Right(Math_Vec3 Front, Math_Vec3 Up)
+{
+	return Math_VecCross(Front, Up);
+}
+
+/* MAT FUNCTIONS */
+Math_Mat4 Math_MatIdentity()
+{
+	return Math_Mat4{	1.0, 0.0, 0.0, 0.0,
+						0.0, 1.0, 0.0, 0.0,
+						0.0, 0.0, 1.0, 0.0,
+						0.0, 0.0, 0.0, 1.0, };
+}
+
+Math_Mat4 Math_MatRotate(Math_Mat4* Matrix, f32 Radians, Math_Vec3 Axis)
+{
+	if (MATH_CHECK_ERRORS)
+	{
+		if (!Matrix)
+		{
+			assert(false || "Matrix is nullptr");
+			return Math_MatIdentity();
+		}
+
+		if (!Math_VecIsNormalized(Axis))
+		{
+			assert(false || "Axis is not normalized");
+			Axis = Math_VecNormalize(Axis);
+		}
+	}
+
+	f32 c = cosf(Radians);
+	f32 s = sinf(Radians);
+	f32 t = 1.0f - c;
+
+	f32 x = Axis.x;
+	f32 y = Axis.y;
+	f32 z = Axis.z;
+
+	Math_Mat4 R;
+	R.m[0][0] = t * x * x + c;
+	R.m[0][1] = t * x * y - s * z;
+	R.m[0][2] = t * x * z + s * y;
+
+	R.m[1][0] = t * x * y + s * z;
+	R.m[1][1] = t * y * y + c;
+	R.m[1][2] = t * y * z - s * x;
+
+	R.m[2][0] = t * x * z - s * y;
+	R.m[2][1] = t * y * z + s * x;
+	R.m[2][2] = t * z * z + c;
+
+	R.m[3][3] = 1.0f;
+
+	Math_Mat4 Result;
+	for (int Row = 0; Row < 4; ++Row)
+	{
+		for (int Col = 0; Col < 4; ++Col)
+		{
+			Result.m[Row][Col] =
+				Matrix->m[Row][0] * R.m[0][Col] +
+				Matrix->m[Row][1] * R.m[1][Col] +
+				Matrix->m[Row][2] * R.m[2][Col] +
+				Matrix->m[Row][3] * R.m[3][Col];
+		}
+	}
+
+	return Result;
+}
+
+Math_Mat4 Math_MatFromEulerZYX(f32 RollX, f32 PitchY, f32 YawZ)
+{
+	const f32 cx = cosf(RollX), sx = sinf(RollX);
+	const f32 cy = cosf(PitchY), sy = sinf(PitchY);
+	const f32 cz = cosf(YawZ), sz = sinf(YawZ);
+
+	Math_Mat4 Result;
+
+	Result.m[0][0] = cz * cy;
+	Result.m[0][1] = cz * sy * sx - sz * cx;
+	Result.m[0][2] = cz * sy * cx + sz * sx;
+
+	Result.m[1][0] = sz * cy;
+	Result.m[1][1] = sz * sy * sx + cz * cx;
+	Result.m[1][2] = sz * sy * cx - cz * sx;
+
+	Result.m[2][0] = -sy;
+	Result.m[2][1] = cy * sx;
+	Result.m[2][2] = cy * cx;
+
+	Result.m[3][3] = 1.0f;
+	return Result;
+}
+
+Math_Mat4 Math_MatLookTo(Math_Vec3 Position, Math_Vec3 Forward, Math_Vec3 Up, Math_Vec3 Right)
+{
+	if (MATH_CHECK_ERRORS)
+	{
+		if (!Math_VecDot(Up, Up))
+		{
+			assert(false || "Up is zero vector");
+		}
+
+		if (!Math_VecDot(Forward, Forward))
+		{
+			assert(false || "Forward is zero vector");
+		}
+
+		if (!Math_VecIsNormalized(Up))
+		{
+			assert(false || "Up is not normalized");
+			Up = Math_VecNormalize(Up);
+		}
+
+		if (!Math_VecIsNormalized(Forward))
+		{
+			assert(false || "Forward is not normalized");
+			Up = Math_VecNormalize(Forward);
+		}
+	}
+
+	Math_Mat4 Result = {};
+
+	Result.m[0][0] = Right.x;
+	Result.m[0][1] = Right.y;
+	Result.m[0][2] = Right.z;
+	Result.m[0][3] = -Math_VecDot(Right, Position);
+
+	Result.m[1][0] = Up.x;
+	Result.m[1][1] = Up.y;
+	Result.m[1][2] = Up.z;
+	Result.m[1][3] = -Math_VecDot(Up, Position);
+
+	Result.m[2][0] = -Forward.x;
+	Result.m[2][1] = -Forward.y;
+	Result.m[2][2] = -Forward.z;
+	Result.m[2][3] = Math_VecDot(Forward, Position);
+
+	Result.m[3][3] = 1.0f;
+
+	return Result;
+}
+
+#endif // SHARED_MATH_IMPLEMENTATION

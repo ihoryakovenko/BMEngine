@@ -6,45 +6,34 @@
 #include <cassert>
 #include <cstddef>
 #include <stdint.h>
+#include <memory>
 
 #include <ShortTypes.h>
 
-#define CONCAT_IMPL(x, y) x##y
-#define CONCAT(x, y) CONCAT_IMPL(x, y)
+#define SHARED_LIB_CONCAT_IMPL(x, y) x##y
+#define SHARED_LIB_CONCAT(x, y) SHARED_LIB_CONCAT_IMPL(x, y)
 
 template<typename F>
-struct Helpers_Defer
+struct SharedLib_Helpers_Defer
 {
-	Helpers_Defer(F func) : m_func(func) {}
-	~Helpers_Defer() { m_func(); }
+	SharedLib_Helpers_Defer(F func) : m_func(func) {}
+	~SharedLib_Helpers_Defer() { m_func(); }
 	F m_func;
 };
 
 template<typename F>
-Helpers_Defer<F> Helpers_MakeDefer(F func)
+SharedLib_Helpers_Defer<F> SharedLib_Helpers_MakeDefer(F func)
 {
-	return Helpers_Defer<F>(func);
+	return SharedLib_Helpers_Defer<F>(func);
 }
 
 // Stollen from JAI
-#define DEFER(code) const auto CONCAT(_helpers_defer_, __LINE__) = Helpers_MakeDefer([&](){ code; })
+#define DEFER(code) const auto SHARED_LIB_CONCAT(_helpers_defer_, __LINE__) = SharedLib_Helpers_MakeDefer([&](){ code; })
 
 template<typename T>
 constexpr T SharedLib_AlignUp(T value, T alignment)
 {
 	return (value + alignment - 1) & ~(alignment - 1);
-}
-
-template<typename T>
-constexpr const T& SharedLib_Min(const T& a, const T& b)
-{
-	return (a < b) ? a : b;
-}
-
-template<typename T>
-constexpr const T& SharedLib_Max(const T& a, const T& b)
-{
-	return (a > b) ? a : b;
 }
 
 struct Memory_PoolAllocator
