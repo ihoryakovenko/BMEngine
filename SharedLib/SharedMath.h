@@ -18,6 +18,28 @@ struct Math_Vec3
 	f32 x;
 	f32 y;
 	f32 z;
+
+	f32 operator[](u8 Index) const;
+	Math_Vec3 operator/(f32 Scalar) const;
+	Math_Vec3 operator-(Math_Vec3 b) const;
+	Math_Vec3 operator-() const;
+	bool operator==(Math_Vec3 b) const;
+	bool operator!=(Math_Vec3 b) const;
+};
+
+struct Math_Vec4
+{
+	f32 x;
+	f32 y;
+	f32 z;
+	f32 w;
+
+	f32 operator[](u8 Index) const;
+	Math_Vec4 operator/(f32 Scalar) const;
+	Math_Vec4 operator-(Math_Vec4 b) const;
+	Math_Vec4 operator-() const;
+	bool operator==(Math_Vec4 b) const;
+	bool operator!=(Math_Vec4 b) const;
 };
 
 struct Math_Mat4
@@ -28,12 +50,7 @@ struct Math_Mat4
 bool Math_FloatEqual(f32 a, f32 b);
 f32 Math_Radians(f32 Deg);
 
-/* MAT FUNCTIONS */
-Math_Vec3 operator/(Math_Vec3 v, f32 Scalar);
-Math_Vec3 operator-(Math_Vec3 a, Math_Vec3 b);
-Math_Vec3 operator-(Math_Vec3 a);
-bool operator==(Math_Vec3 a, Math_Vec3 b);
-bool operator!=(Math_Vec3 a, Math_Vec3 b);
+/* VEC FUNCTIONS */
 
 f32 Math_VecDot(Math_Vec3 a, Math_Vec3 b);
 Math_Vec3 Math_VecCross(Math_Vec3 a, Math_Vec3 b);
@@ -42,6 +59,12 @@ f32 Math_VecLength(Math_Vec3 v);
 bool Math_VecIsNormalized(Math_Vec3 v);
 Math_Vec3 Math_VecNormalize(Math_Vec3 v);
 Math_Vec3 Math_Vec3Right(Math_Vec3 Front, Math_Vec3 Up);
+
+f32 Math_VecDot(Math_Vec4 a, Math_Vec4 b);
+bool Math_IsVecParallel(Math_Vec4 A, Math_Vec4 B);
+f32 Math_VecLength(Math_Vec4 v);
+bool Math_VecIsNormalized(Math_Vec4 v);
+Math_Vec4 Math_VecNormalize(Math_Vec4 v);
 
 /* MAT FUNCTIONS */
 Math_Mat4 Math_MatIdentity(void);
@@ -61,30 +84,40 @@ f32 Math_Radians(f32 Deg)
 	return Deg * (Math_Pi / 180.0f);
 }
 
-/* MAT FUNCTIONS */
-Math_Vec3 operator/(Math_Vec3 v, f32 Scalar)
+/* VEC FUNCTIONS */
+f32 Math_Vec3::operator[](u8 Index) const
 {
-	return Math_Vec3{ v.x / Scalar, v.y / Scalar, v.z / Scalar };
+	if (MATH_CHECK_ERRORS && Index > 2)
+	{
+		assert(false || "Index > 2");
+		Index = 0;
+	}
+	return (&x)[Index];
 }
 
-Math_Vec3 operator-(Math_Vec3 a, Math_Vec3 b)
+Math_Vec3 Math_Vec3::operator/(f32 Scalar) const
 {
-	return Math_Vec3{ a.x - b.x, a.y - b.y, a.z - b.z };
+	return Math_Vec3{ x / Scalar, y / Scalar, z / Scalar };
 }
 
-Math_Vec3 operator-(Math_Vec3 a)
+Math_Vec3 Math_Vec3::operator-(Math_Vec3 b) const
 {
-	return Math_Vec3{ -a.x, -a.y, -a.z };
+	return Math_Vec3{ x - b.x, y - b.y, z - b.z };
 }
 
-bool operator==(Math_Vec3 a, Math_Vec3 b)
+Math_Vec3 Math_Vec3::operator-() const
 {
-	return Math_FloatEqual(a.x, b.x) && Math_FloatEqual(a.y, b.y) && Math_FloatEqual(a.z, b.z);
+	return Math_Vec3{ -x, -y, -z };
 }
 
-bool operator!=(Math_Vec3 a, Math_Vec3 b)
+bool Math_Vec3::operator==(Math_Vec3 b) const
 {
-	return !(a == b);
+	return Math_FloatEqual(x, b.x) && Math_FloatEqual(y, b.y) && Math_FloatEqual(z, b.z);
+}
+
+bool Math_Vec3::operator!=(Math_Vec3 b) const
+{
+	return !(*this == b);
 }
 
 f32 Math_VecDot(Math_Vec3 a, Math_Vec3 b)
@@ -132,6 +165,79 @@ Math_Vec3 Math_VecNormalize(Math_Vec3 v)
 Math_Vec3 Math_Vec3Right(Math_Vec3 Front, Math_Vec3 Up)
 {
 	return Math_VecCross(Front, Up);
+}
+
+Math_Vec4 Math_Vec4::operator/(f32 Scalar) const
+{
+	return Math_Vec4{ x / Scalar, y / Scalar, z / Scalar, w / Scalar };
+}
+
+Math_Vec4 Math_Vec4::operator-(Math_Vec4 b) const
+{
+	return Math_Vec4{ x - b.x, y - b.y, z - b.z, w - b.w };
+}
+
+Math_Vec4 Math_Vec4::operator-() const
+{
+	return Math_Vec4{ -x, -y, -z, -w };
+}
+
+bool Math_Vec4::operator==(Math_Vec4 b) const
+{
+	return Math_FloatEqual(x, b.x) &&
+		Math_FloatEqual(y, b.y) &&
+		Math_FloatEqual(z, b.z) &&
+		Math_FloatEqual(w, b.w);
+}
+
+bool Math_Vec4::operator!=(Math_Vec4 b) const
+{
+	return !(*this == b);
+}
+
+f32 Math_Vec4::operator[](u8 Index) const
+{
+	if (MATH_CHECK_ERRORS && Index > 3)
+	{
+		assert(false || "Index > 3");
+		Index = 0;
+	}
+	return (&x)[Index];
+}
+
+f32 Math_VecDot(Math_Vec4 a, Math_Vec4 b)
+{
+	return a.x * b.x + a.y * b.y + a.z * b.z + a.w * b.w;
+}
+
+bool Math_IsVecParallel(Math_Vec4 A, Math_Vec4 B)
+{
+	return fabsf(Math_VecDot(A, B)) >= 1.0f - Math_Eps;
+}
+
+f32 Math_VecLength(Math_Vec4 v)
+{
+	f32 Dot = Math_VecDot(v, v);
+	return sqrtf(Dot);
+}
+
+bool Math_VecIsNormalized(Math_Vec4 v)
+{
+	f32 Dot = Math_VecDot(v, v);
+
+	if (MATH_CHECK_ERRORS && !isfinite(Dot))
+	{
+		assert(false || "Dot is infinite");
+		return false;
+	}
+
+	return fabsf(Dot - 1.0f) <= Math_Eps;
+}
+
+Math_Vec4 Math_VecNormalize(Math_Vec4 v)
+{
+	f32 Length = Math_VecLength(v);
+	return v / Length;
 }
 
 /* MAT FUNCTIONS */
