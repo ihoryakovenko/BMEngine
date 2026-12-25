@@ -19,7 +19,8 @@ struct Math_Vec3
 	f32 y;
 	f32 z;
 
-	f32 operator[](u8 Index) const;
+	f32& operator[](u8 Index);
+	const f32& operator[](u8 Index) const;
 	Math_Vec3 operator/(f32 Scalar) const;
 	Math_Vec3 operator-(Math_Vec3 b) const;
 	Math_Vec3 operator-() const;
@@ -34,7 +35,8 @@ struct Math_Vec4
 	f32 z;
 	f32 w;
 
-	f32 operator[](u8 Index) const;
+	f32& operator[](u8 Index);
+	const f32& operator[](u8 Index) const;
 	Math_Vec4 operator/(f32 Scalar) const;
 	Math_Vec4 operator-(Math_Vec4 b) const;
 	Math_Vec4 operator-() const;
@@ -44,7 +46,10 @@ struct Math_Vec4
 
 struct Math_Mat4
 {
-	f32 m[4][4];
+	Math_Vec4 m[4];
+
+	Math_Vec4& operator[](u8 Index);
+	const Math_Vec4& operator[](u8 Index) const;
 };
 
 bool Math_FloatEqual(f32 a, f32 b);
@@ -85,7 +90,17 @@ f32 Math_Radians(f32 Deg)
 }
 
 /* VEC FUNCTIONS */
-f32 Math_Vec3::operator[](u8 Index) const
+f32& Math_Vec3::operator[](u8 Index)
+{
+	if (MATH_CHECK_ERRORS && Index > 2)
+	{
+		assert(false || "Index > 2");
+		Index = 0;
+	}
+	return (&x)[Index];
+}
+
+const f32& Math_Vec3::operator[](u8 Index) const
 {
 	if (MATH_CHECK_ERRORS && Index > 2)
 	{
@@ -195,7 +210,17 @@ bool Math_Vec4::operator!=(Math_Vec4 b) const
 	return !(*this == b);
 }
 
-f32 Math_Vec4::operator[](u8 Index) const
+f32& Math_Vec4::operator[](u8 Index)
+{
+	if (MATH_CHECK_ERRORS && Index > 3)
+	{
+		assert(false || "Index > 3");
+		Index = 0;
+	}
+	return (&x)[Index];
+}
+
+const f32& Math_Vec4::operator[](u8 Index) const
 {
 	if (MATH_CHECK_ERRORS && Index > 3)
 	{
@@ -241,6 +266,28 @@ Math_Vec4 Math_VecNormalize(Math_Vec4 v)
 }
 
 /* MAT FUNCTIONS */
+Math_Vec4& Math_Mat4::operator[](u8 Index)
+{
+	if (MATH_CHECK_ERRORS && Index > 3)
+	{
+		assert(false || "Index > 3");
+		Index = 0;
+	}
+
+	return m[Index];
+}
+
+const Math_Vec4& Math_Mat4::operator[](u8 Index) const
+{
+	if (MATH_CHECK_ERRORS && Index > 3)
+	{
+		assert(false || "Index > 3");
+		Index = 0;
+	}
+
+	return m[Index];
+}
+
 Math_Mat4 Math_MatIdentity()
 {
 	return Math_Mat4{	1.0, 0.0, 0.0, 0.0,
@@ -266,39 +313,41 @@ Math_Mat4 Math_MatRotate(Math_Mat4* Matrix, f32 Radians, Math_Vec3 Axis)
 		}
 	}
 
-	f32 c = cosf(Radians);
-	f32 s = sinf(Radians);
-	f32 t = 1.0f - c;
+	const f32 c = cosf(Radians);
+	const f32 s = sinf(Radians);
+	const f32 t = 1.0f - c;
 
-	f32 x = Axis.x;
-	f32 y = Axis.y;
-	f32 z = Axis.z;
+	const f32 x = Axis.x;
+	const f32 y = Axis.y;
+	const f32 z = Axis.z;
 
-	Math_Mat4 R;
-	R.m[0][0] = t * x * x + c;
-	R.m[0][1] = t * x * y - s * z;
-	R.m[0][2] = t * x * z + s * y;
+	Math_Mat4 Rotation = {};
 
-	R.m[1][0] = t * x * y + s * z;
-	R.m[1][1] = t * y * y + c;
-	R.m[1][2] = t * y * z - s * x;
+	Rotation[0][0] = t * x * x + c;
+	Rotation[0][1] = t * x * y + s * z;
+	Rotation[0][2] = t * x * z - s * y;
 
-	R.m[2][0] = t * x * z - s * y;
-	R.m[2][1] = t * y * z + s * x;
-	R.m[2][2] = t * z * z + c;
+	Rotation[1][0] = t * x * y - s * z;
+	Rotation[1][1] = t * y * y + c;
+	Rotation[1][2] = t * y * z + s * x;
 
-	R.m[3][3] = 1.0f;
+	Rotation[2][0] = t * x * z + s * y;
+	Rotation[2][1] = t * y * z - s * x;
+	Rotation[2][2] = t * z * z + c;
 
-	Math_Mat4 Result;
-	for (int Row = 0; Row < 4; ++Row)
+	Rotation[3][3] = 1.0f;
+
+	// Result = Matrix * Rotation
+	Math_Mat4 Result = {};
+	for (int Col = 0; Col < 4; ++Col)
 	{
-		for (int Col = 0; Col < 4; ++Col)
+		for (int Row = 0; Row < 4; ++Row)
 		{
-			Result.m[Row][Col] =
-				Matrix->m[Row][0] * R.m[0][Col] +
-				Matrix->m[Row][1] * R.m[1][Col] +
-				Matrix->m[Row][2] * R.m[2][Col] +
-				Matrix->m[Row][3] * R.m[3][Col];
+			Result[Col][Row] =
+				(*Matrix)[0][Row] * Rotation[Col][0] +
+				(*Matrix)[1][Row] * Rotation[Col][1] +
+				(*Matrix)[2][Row] * Rotation[Col][2] +
+				(*Matrix)[3][Row] * Rotation[Col][3];
 		}
 	}
 
@@ -311,21 +360,21 @@ Math_Mat4 Math_MatFromEulerZYX(f32 RollX, f32 PitchY, f32 YawZ)
 	const f32 cy = cosf(PitchY), sy = sinf(PitchY);
 	const f32 cz = cosf(YawZ), sz = sinf(YawZ);
 
-	Math_Mat4 Result;
+	Math_Mat4 Result = {};
 
-	Result.m[0][0] = cz * cy;
-	Result.m[0][1] = cz * sy * sx - sz * cx;
-	Result.m[0][2] = cz * sy * cx + sz * sx;
+	Result[0][0] = cz * cy;
+	Result[0][1] = sz * cy;
+	Result[0][2] = -sy;
 
-	Result.m[1][0] = sz * cy;
-	Result.m[1][1] = sz * sy * sx + cz * cx;
-	Result.m[1][2] = sz * sy * cx - cz * sx;
+	Result[1][0] = cz * sy * sx - sz * cx;
+	Result[1][1] = sz * sy * sx + cz * cx;
+	Result[1][2] = cy * sx;
 
-	Result.m[2][0] = -sy;
-	Result.m[2][1] = cy * sx;
-	Result.m[2][2] = cy * cx;
+	Result[2][0] = cz * sy * cx + sz * sx;
+	Result[2][1] = sz * sy * cx - cz * sx;
+	Result[2][2] = cy * cx;
 
-	Result.m[3][3] = 1.0f;
+	Result[3][3] = 1.0f;
 	return Result;
 }
 
@@ -352,28 +401,28 @@ Math_Mat4 Math_MatLookTo(Math_Vec3 Position, Math_Vec3 Forward, Math_Vec3 Up, Ma
 		if (!Math_VecIsNormalized(Forward))
 		{
 			assert(false || "Forward is not normalized");
-			Up = Math_VecNormalize(Forward);
+			Forward = Math_VecNormalize(Forward);
 		}
 	}
 
 	Math_Mat4 Result = {};
 
-	Result.m[0][0] = Right.x;
-	Result.m[0][1] = Right.y;
-	Result.m[0][2] = Right.z;
-	Result.m[0][3] = -Math_VecDot(Right, Position);
+	Result[0][0] = Right.x;
+	Result[0][1] = Up.x;
+	Result[0][2] = -Forward.x;
 
-	Result.m[1][0] = Up.x;
-	Result.m[1][1] = Up.y;
-	Result.m[1][2] = Up.z;
-	Result.m[1][3] = -Math_VecDot(Up, Position);
+	Result[1][0] = Right.y;
+	Result[1][1] = Up.y;
+	Result[1][2] = -Forward.y;
 
-	Result.m[2][0] = -Forward.x;
-	Result.m[2][1] = -Forward.y;
-	Result.m[2][2] = -Forward.z;
-	Result.m[2][3] = Math_VecDot(Forward, Position);
+	Result[2][0] = Right.z;
+	Result[2][1] = Up.z;
+	Result[2][2] = -Forward.z;
 
-	Result.m[3][3] = 1.0f;
+	Result[3][0] = -Math_VecDot(Right, Position);
+	Result[3][1] = -Math_VecDot(Up, Position);
+	Result[3][2] = Math_VecDot(Forward, Position);
+	Result[3][3] = 1.0f;
 
 	return Result;
 }
