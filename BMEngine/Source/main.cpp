@@ -1,9 +1,11 @@
 #include "Engine/Engine.h"
-#include <iostream>
-#include <cassert>
 
 #define SHARED_LIB_IMPLEMENTATION
 #include <SharedLib.h>
+
+#define SHARED_MATH_IMPLEMENTATION
+#define MATH_ENABLE_ERROR_CHECK
+#include <SharedMath.h>
 
 int main()
 {

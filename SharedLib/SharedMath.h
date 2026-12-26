@@ -52,7 +52,7 @@ struct Math_Mat4
 	const Math_Vec4& operator[](u8 Index) const;
 };
 
-bool Math_FloatEqual(f32 a, f32 b);
+bool Math_f32Equal(f32 a, f32 b);
 f32 Math_Radians(f32 Deg);
 
 /* VEC FUNCTIONS */
@@ -63,7 +63,7 @@ bool Math_IsVecParallel(Math_Vec3 A, Math_Vec3 B);
 f32 Math_VecLength(Math_Vec3 v);
 bool Math_VecIsNormalized(Math_Vec3 v);
 Math_Vec3 Math_VecNormalize(Math_Vec3 v);
-Math_Vec3 Math_Vec3Right(Math_Vec3 Front, Math_Vec3 Up);
+Math_Vec3 Math_Vec3RightRH(Math_Vec3 Front, Math_Vec3 Up);
 
 f32 Math_VecDot(Math_Vec4 a, Math_Vec4 b);
 bool Math_IsVecParallel(Math_Vec4 A, Math_Vec4 B);
@@ -72,14 +72,17 @@ bool Math_VecIsNormalized(Math_Vec4 v);
 Math_Vec4 Math_VecNormalize(Math_Vec4 v);
 
 /* MAT FUNCTIONS */
-Math_Mat4 Math_MatIdentity(void);
-Math_Mat4 Math_MatRotate(Math_Mat4* Matrix, f32 Radians, Math_Vec3 Axis);
+Math_Mat4 Math_MatIdentity();
+Math_Mat4 Math_MatRotate(const Math_Mat4* Matrix, f32 Radians, Math_Vec3 Axis);
 Math_Mat4 Math_MatFromEulerZYX(f32 RollX, f32 PitchY, f32 YawZ);
 Math_Mat4 Math_MatLookTo(Math_Vec3 Position, Math_Vec3 Forward, Math_Vec3 Up, Math_Vec3 Right);
+Math_Mat4 Math_MatOrthoRHZO(f32 Left, f32 Right, f32 Bottom, f32 Top, f32 Near, f32 Far);
+Math_Mat4 Math_MatPerspectiveRHZO(f32 FovYRad, f32 Aspect, f32 zNear, f32 zFar);
+Math_Mat4 Math_MatTranslate(const Math_Mat4* Matrix, Math_Vec3 Pos);
 
 #ifdef SHARED_MATH_IMPLEMENTATION
 
-bool Math_FloatEqual(f32 a, f32 b)
+bool Math_f32Equal(f32 a, f32 b)
 {
 	return fabs(a - b) < Math_Eps;
 }
@@ -127,7 +130,7 @@ Math_Vec3 Math_Vec3::operator-() const
 
 bool Math_Vec3::operator==(Math_Vec3 b) const
 {
-	return Math_FloatEqual(x, b.x) && Math_FloatEqual(y, b.y) && Math_FloatEqual(z, b.z);
+	return Math_f32Equal(x, b.x) && Math_f32Equal(y, b.y) && Math_f32Equal(z, b.z);
 }
 
 bool Math_Vec3::operator!=(Math_Vec3 b) const
@@ -177,7 +180,7 @@ Math_Vec3 Math_VecNormalize(Math_Vec3 v)
 	return v / Length;
 }
 
-Math_Vec3 Math_Vec3Right(Math_Vec3 Front, Math_Vec3 Up)
+Math_Vec3 Math_Vec3RightRH(Math_Vec3 Front, Math_Vec3 Up)
 {
 	return Math_VecCross(Front, Up);
 }
@@ -199,10 +202,10 @@ Math_Vec4 Math_Vec4::operator-() const
 
 bool Math_Vec4::operator==(Math_Vec4 b) const
 {
-	return Math_FloatEqual(x, b.x) &&
-		Math_FloatEqual(y, b.y) &&
-		Math_FloatEqual(z, b.z) &&
-		Math_FloatEqual(w, b.w);
+	return Math_f32Equal(x, b.x) &&
+		Math_f32Equal(y, b.y) &&
+		Math_f32Equal(z, b.z) &&
+		Math_f32Equal(w, b.w);
 }
 
 bool Math_Vec4::operator!=(Math_Vec4 b) const
@@ -296,7 +299,7 @@ Math_Mat4 Math_MatIdentity()
 						0.0, 0.0, 0.0, 1.0, };
 }
 
-Math_Mat4 Math_MatRotate(Math_Mat4* Matrix, f32 Radians, Math_Vec3 Axis)
+Math_Mat4 Math_MatRotate(const Math_Mat4* Matrix, f32 Radians, Math_Vec3 Axis)
 {
 	if (MATH_CHECK_ERRORS)
 	{
@@ -321,7 +324,7 @@ Math_Mat4 Math_MatRotate(Math_Mat4* Matrix, f32 Radians, Math_Vec3 Axis)
 	const f32 y = Axis.y;
 	const f32 z = Axis.z;
 
-	Math_Mat4 Rotation = {};
+	Math_Mat4 Rotation = { 0 };
 
 	Rotation[0][0] = t * x * x + c;
 	Rotation[0][1] = t * x * y + s * z;
@@ -338,7 +341,7 @@ Math_Mat4 Math_MatRotate(Math_Mat4* Matrix, f32 Radians, Math_Vec3 Axis)
 	Rotation[3][3] = 1.0f;
 
 	// Result = Matrix * Rotation
-	Math_Mat4 Result = {};
+	Math_Mat4 Result = { 0 };
 	for (int Col = 0; Col < 4; ++Col)
 	{
 		for (int Row = 0; Row < 4; ++Row)
@@ -360,7 +363,7 @@ Math_Mat4 Math_MatFromEulerZYX(f32 RollX, f32 PitchY, f32 YawZ)
 	const f32 cy = cosf(PitchY), sy = sinf(PitchY);
 	const f32 cz = cosf(YawZ), sz = sinf(YawZ);
 
-	Math_Mat4 Result = {};
+	Math_Mat4 Result = { 0 };
 
 	Result[0][0] = cz * cy;
 	Result[0][1] = sz * cy;
@@ -405,7 +408,7 @@ Math_Mat4 Math_MatLookTo(Math_Vec3 Position, Math_Vec3 Forward, Math_Vec3 Up, Ma
 		}
 	}
 
-	Math_Mat4 Result = {};
+	Math_Mat4 Result = { 0 };
 
 	Result[0][0] = Right.x;
 	Result[0][1] = Up.x;
@@ -423,6 +426,74 @@ Math_Mat4 Math_MatLookTo(Math_Vec3 Position, Math_Vec3 Forward, Math_Vec3 Up, Ma
 	Result[3][1] = -Math_VecDot(Up, Position);
 	Result[3][2] = Math_VecDot(Forward, Position);
 	Result[3][3] = 1.0f;
+
+	return Result;
+}
+
+Math_Mat4 Math_MatOrthoRHZO(f32 Left, f32 Right, f32 Bottom, f32 Top, f32 Near, f32 Far)
+{
+	if (MATH_CHECK_ERRORS)
+	{
+		assert((Right > Left) && "Right must be greater than Left");
+		assert((Top > Bottom) && "Top must be greater than Bottom");
+		assert((Far > Near) && "Far must be greater than Near");
+	}
+
+	Math_Mat4 Result = { 0 };
+
+	Result[0][0] = 2.0f / (Right - Left);
+	Result[1][1] = 2.0f / (Top - Bottom);
+	Result[2][2] = -1.0f / (Far - Near);
+
+	Result[3][0] = -(Right + Left) / (Right - Left);
+	Result[3][1] = -(Top + Bottom) / (Top - Bottom);
+	Result[3][2] = -Near / (Far - Near);
+	Result[3][3] = 1.0f;
+
+	return Result;
+}
+
+Math_Mat4 Math_MatPerspectiveRHZO(f32 FovYRad, f32 Aspect, f32 zNear, f32 zFar)
+{
+	if (MATH_CHECK_ERRORS)
+	{
+		assert((FovYRad > 0.0f && FovYRad < Math_Pi) && "FovYRad must be in (0, PI)");
+		assert((Aspect > 0.0f) && "Aspect must be positive");
+		assert((zNear > 0.0f) && "zNear must be positive");
+		assert((zFar > zNear) && "zFar must be greater than zNear");
+	}
+
+	const f32 S = 1.0f / tanf(FovYRad * 0.5f);
+
+	Math_Mat4 Result = { 0 };
+
+	Result[0][0] = S / Aspect;
+	Result[1][1] = S;
+	Result[2][2] = zFar / (zNear - zFar);
+	Result[2][3] = -1.0f;
+	Result[3][2] = (zFar * zNear) / (zNear - zFar);
+
+	return Result;
+}
+
+Math_Mat4 Math_MatTranslate(const Math_Mat4* Matrix, Math_Vec3 Pos)
+{
+	if (MATH_CHECK_ERRORS)
+	{
+		assert(Matrix && "Matrix is null");
+		return Math_MatIdentity();
+	}
+
+	Math_Mat4 Result = *Matrix;
+
+	for (u32 Row = 0; Row < 4; ++Row)
+	{
+		Result[3][Row] =
+			(*Matrix)[0][Row] * Pos.x +
+			(*Matrix)[1][Row] * Pos.y +
+			(*Matrix)[2][Row] * Pos.z +
+			(*Matrix)[3][Row];
+	}
 
 	return Result;
 }
